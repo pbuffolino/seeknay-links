@@ -25,7 +25,7 @@ npm run update-metrics  # Fetch live follower counts (requires env vars; normall
 | ----------------------------------- | ----------------------------------------------------------------------- |
 | `index.html`                        | Single-page entry point; hardened CSP; **no inline scripts allowed**    |
 | `assets/links.json`                 | Source of truth for link cards — edit here, not in HTML                 |
-| `assets/social-metrics.json`        | Auto-committed daily by GitHub Actions; **do not manually edit**        |
+| `assets/social-metrics.json`        | Saved follower counts; GitHub Actions updates scheduled entries only    |
 | `css/styles.css`                    | All styling; uses CSS custom properties for theming                     |
 | `js/links.js`                       | Renders link cards from `links.json`                                    |
 | `js/followers.js`                   | Displays follower/subscriber metrics                                    |
@@ -60,7 +60,7 @@ npm run update-metrics  # Fetch live follower counts (requires env vars; normall
 
 ## Things to Be Careful About
 
-- `assets/social-metrics.json` is auto-managed by CI; manual edits will be overwritten on the next daily run
+- Update only the owner-maintained LinkedIn entry by hand. Follow [the metrics guide](docs/metrics.md#updating-linkedin).
 - The CSP in `index.html` must be updated if new external script or style domains are added
 - `npm audit --audit-level=low` runs in the local gate — keep dependencies free of high/critical vulnerabilities
 - **All changes should be reviewed for privacy/security risk before committing** — this is a public repository

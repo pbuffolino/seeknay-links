@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+import { NETWORKS } from "../../scripts/publish-metrics.mjs";
 
 const links = JSON.parse(await fs.readFile("assets/links.json", "utf8"));
 test.beforeEach(async ({ page }) => {
@@ -121,6 +122,63 @@ test("nested 404 loads its assets and stays on the missing URL", async ({ page }
     "https://links.seeknay.com/"
   );
 });
+function freshScheduledMetrics() {
+  const now = new Date().toISOString();
+  const data = Object.fromEntries(
+    NETWORKS.map((network) => [network, { count: 500, lastSuccessAt: now }])
+  );
+  return {
+    ...data,
+    linkedin: { count: 2219, lastSuccessAt: "2020-01-01", source: "manual" },
+  };
+}
+
+for (const width of [320, 1440]) {
+  test(`LinkedIn is visible and counted without reporting stale data at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.route("**/assets/social-metrics.json", (route) =>
+      route.fulfill({ json: freshScheduledMetrics() })
+    );
+    await page.goto("/");
+    const cards = page.locator("#links-container");
+    const linkedin = cards.getByRole("link", { name: /^LinkedIn/ });
+    await expect(linkedin).toBeVisible();
+    await expect(cards.getByRole("link").first()).toHaveAttribute("data-link-name", "LinkedIn");
+    await expect(linkedin).toHaveAttribute(
+      "href",
+      "https://www.linkedin.com/in/pasqualebuffolino/"
+    );
+    await expect(linkedin.locator(".fa-linkedin")).toHaveCSS("mask-image", /linkedin\.svg/);
+    await expect(linkedin.locator(".link-followers")).toHaveText("2,219 followers");
+    await expect(page.locator('.stat-mini-count[data-network="linkedin"]')).toHaveText("2.2K");
+    await expect(page.locator("#total-followers")).toHaveText("4.7K");
+    await expect(page.locator("#metrics-status")).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  });
+}
+
+test("scheduled counts still report stale and partial data with a LinkedIn count", async ({
+  page,
+}) => {
+  const metrics = freshScheduledMetrics();
+  metrics.youtube.lastSuccessAt = "2020-01-01";
+  await page.route("**/assets/social-metrics.json", (route) => route.fulfill({ json: metrics }));
+  await page.goto("/");
+  await expect(page.locator("#total-followers")).toHaveText("4.7K");
+  await expect(page.locator("#metrics-status")).toHaveText("Cached counts.");
+  await expect(page.locator("#metrics-status")).toBeVisible();
+
+  delete metrics.youtube;
+  await page.reload();
+  await expect(page.locator("#total-followers")).toHaveText("4.2K (partial)");
+  await expect(page.locator("#metrics-status")).toHaveText("Cached counts.");
+  await expect(page.locator('[data-network="youtube"]').first()).toHaveText("Unavailable");
+});
+
 test("failed metrics show an explicit unavailable state", async ({ page }) => {
   await page.route("**/assets/social-metrics.json", (route) => route.fulfill({ status: 503 }));
   await page.goto("/");

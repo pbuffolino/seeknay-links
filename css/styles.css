@@ -796,6 +796,10 @@ body.dark-mode .action-btn {
   -webkit-mask: var(--icon) center / contain no-repeat;
 }
 
+.fa-linkedin {
+  --icon: url("../assets/icons/linkedin.svg");
+}
+
 .fa-tiktok {
   --icon: url("../assets/icons/tiktok.svg");
 }

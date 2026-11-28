@@ -1,18 +1,26 @@
 # Follower metrics
 
-A scheduled GitHub Actions workflow keeps the follower counts on the page current. It is optional. The site works without it and shows the last saved counts.
+A scheduled GitHub Actions workflow refreshes the automated counts. The site shows the last saved counts between runs.
 
 ## How it works
 
 `.github/workflows/update-social-metrics.yml` runs daily at 14:17 UTC and can also be started by hand from the Actions tab.
 
-1. `scripts/update-social-metrics.mjs` fetches each platform's public follower total.
+1. `scripts/update-social-metrics.mjs` fetches the scheduled counts and carries the owner-maintained LinkedIn entry through unchanged.
 2. The workflow opens or updates one pull request that changes only `assets/social-metrics.json`.
 3. `scripts/publish-metrics.mjs` validates the file against a bounded schema at that exact commit, waits for its CodeQL scan, then requests a protected merge and a Pages build.
 
 The publisher cannot merge code changes. It uses the repository-scoped workflow token, so no personal access token is required.
 
-Do not edit `assets/social-metrics.json` by hand. The next run overwrites it.
+The workflow manages the scheduled entries and the top-level `updatedAt` and `lastAttemptAt` fields.
+
+## Updating LinkedIn
+
+1. Read the total follower count from the owner’s LinkedIn analytics.
+2. On a branch from `main`, edit only the `linkedin` entry in `assets/social-metrics.json`. Set `count` to the total as a non-negative safe integer and `display` to the formatted total followed by “followers.” Set `lastSuccessAt` and `lastAttemptAt` to the reading date in `YYYY-MM-DD` format. Keep `source` set to `"manual"`.
+3. Submit the change to `main` through the repository’s normal pull request process. The updated count publishes with Pages.
+
+Publish only the follower total and its reading date. LinkedIn has no authorized count integration for this site. The scheduled workflow makes no LinkedIn request, preserves the full entry, and rejects automated PRs that change it.
 
 ## Secrets
 
@@ -41,9 +49,9 @@ TikTok has no simple public API for follower counts, so the updater reads the pu
 
 - An invalid count or a single platform failure keeps that platform's last successful count and timestamp.
 - A partial failure produces a warning and a per-platform summary on the workflow run.
-- If every platform fails, the job fails and the saved file is left unchanged.
+- If every scheduled platform fails, the job fails and the saved file is left unchanged.
 
-The page labels cached or partial data using each platform's last successful update time. The combined total adds the platform counts together. It does not represent unique people or audience reach.
+The page uses scheduled metrics for cached and partial status. LinkedIn contributes to the per-network display and combined total regardless of the age of its reading. The combined total adds the platform counts together. It does not represent unique people or audience reach.
 
 ## Adding a platform
 

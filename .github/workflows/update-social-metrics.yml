@@ -37,8 +37,8 @@ jobs:
       - name: Install locked parser dependency without lifecycle scripts
         run: npm ci --ignore-scripts
 
-      # Run the Node.js script to fetch new data
-      - name: Fetch and persist social metrics
+      # The collector carries the owner-maintained LinkedIn entry through unchanged.
+      - name: Refresh scheduled counts and preserve manual metrics
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
           YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}

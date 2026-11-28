@@ -13,7 +13,9 @@ function validLink(link) {
     /^(fa-brands|fa-solid) fa-[a-z-]+$/.test(link.icon) &&
     [0, 50, 100, 150, 200, 250].includes(link.delay) &&
     (link.networkId === null ||
-      ["tiktok", "youtube", "instagram", "bluesky", "facebook"].includes(link.networkId))
+      ["linkedin", "tiktok", "youtube", "instagram", "bluesky", "facebook"].includes(
+        link.networkId
+      ))
   );
 }
 

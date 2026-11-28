@@ -1,5 +1,5 @@
 let metricsRequest = null;
-const networks = ["tiktok", "youtube", "instagram", "bluesky", "facebook"];
+const scheduledNetworks = ["tiktok", "youtube", "instagram", "bluesky", "facebook"];
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat("en-US");
 const validCount = (count) => Number.isSafeInteger(count) && count >= 0;
@@ -32,13 +32,15 @@ function updateUI(data) {
   let total = 0;
   const timestamps = [];
   let incomplete = false;
-  for (const network of networks) {
+  for (const network of ["linkedin", ...scheduledNetworks]) {
     const metric = data?.[network];
     const valid = validCount(metric?.count);
     const date = Date.parse(metric?.lastSuccessAt);
     if (valid) total += metric.count;
-    if (valid && Number.isFinite(date)) timestamps.push(date);
-    else incomplete = true;
+    if (network !== "linkedin") {
+      if (valid && Number.isFinite(date)) timestamps.push(date);
+      else incomplete = true;
+    }
     const noun = network === "youtube" ? "subscribers" : "followers";
     document.querySelectorAll(`[data-network="${network}"]`).forEach((element) => {
       element.textContent = valid
@@ -47,7 +49,10 @@ function updateUI(data) {
           : `${full.format(metric.count)} ${noun}`
         : "Unavailable";
       if (Number.isFinite(date))
-        element.title = `Last successful update: ${new Date(date).toLocaleString()}`;
+        element.title =
+          network === "linkedin"
+            ? `Owner-reported on ${new Date(date).toISOString().slice(0, 10)}`
+            : `Last successful update: ${new Date(date).toLocaleString()}`;
     });
   }
   const totalEl = document.getElementById("total-followers");
@@ -59,7 +64,7 @@ function updateUI(data) {
     const stale =
       incomplete ||
       Date.now() - Math.min(...timestamps) > STALE_MS ||
-      networks.some((network) => data?.[network]?.lastError);
+      scheduledNetworks.some((network) => data?.[network]?.lastError);
     status.textContent = stale ? "Cached counts." : "";
     status.hidden = !stale;
   }

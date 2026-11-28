@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -35,6 +35,7 @@ export function safeMetricsPR(pr, files, repo) {
     pr.base.repo?.full_name === repo &&
     pr.user?.login === "github-actions[bot]" &&
     /^[a-f0-9]{40}$/.test(pr.head.sha) &&
+    /^[a-f0-9]{40}$/.test(pr.base.sha) &&
     files.length === 1 &&
     files[0].filename === "assets/social-metrics.json" &&
     files[0].status === "modified"
@@ -66,17 +67,30 @@ export function validateMetricsBlob(blob) {
   } catch {
     throw new Error("Invalid metrics JSON");
   }
+  return validateMetrics(value);
+}
+
+export function validateMetrics(value) {
+  const networks = [...NETWORKS, "linkedin"];
   const date = (item) => typeof item === "string" && Number.isFinite(Date.parse(item));
   if (
     !value ||
     Array.isArray(value) ||
     !date(value.updatedAt) ||
     !date(value.lastAttemptAt) ||
-    Object.keys(value).some((key) => ![...NETWORKS, "updatedAt", "lastAttemptAt"].includes(key))
+    Object.keys(value).some((key) => ![...networks, "updatedAt", "lastAttemptAt"].includes(key))
   )
     throw new Error("Invalid metrics document");
-  for (const network of NETWORKS) {
+  for (const network of networks) {
     const metric = value[network];
+    const manual = network === "linkedin";
+    const fields = [
+      "count",
+      "display",
+      "lastSuccessAt",
+      "lastAttemptAt",
+      manual ? "source" : "lastError",
+    ];
     if (
       !metric ||
       !Number.isSafeInteger(metric.count) ||
@@ -85,9 +99,8 @@ export function validateMetricsBlob(blob) {
       !date(metric.lastAttemptAt) ||
       typeof metric.display !== "string" ||
       metric.display.length > 200 ||
-      Object.keys(metric).some(
-        (key) => !["count", "display", "lastSuccessAt", "lastAttemptAt", "lastError"].includes(key)
-      ) ||
+      Object.keys(metric).some((key) => !fields.includes(key)) ||
+      (manual && metric.source !== "manual") ||
       (metric.lastError !== undefined && metric.lastError !== "Update failed")
     )
       throw new Error(`Invalid ${network} metrics`);
@@ -114,14 +127,21 @@ export async function publishMetrics({
   if (!safeMetricsPR(pr, files, repo)) throw new Error("Metrics PR contains unexpected changes");
   async function verifyUnchangedPR() {
     const [current, currentFiles] = await loadPR();
-    if (!safeMetricsPR(current, currentFiles, repo) || current.head.sha !== pr.head.sha)
+    if (
+      !safeMetricsPR(current, currentFiles, repo) ||
+      current.head.sha !== pr.head.sha ||
+      current.base.sha !== pr.base.sha
+    )
       throw new Error("Metrics PR changed during publication");
   }
-  // Read only the generated data at the verified immutable PR head. Never run PR code.
-  const content = JSON.parse(
-    await gh("api", `repos/${repo}/contents/assets/social-metrics.json?ref=${pr.head.sha}`)
-  );
-  validateMetricsBlob(content);
+  // Compare the owner-maintained entry at immutable revisions without running PR code.
+  const loadMetrics = async (sha) =>
+    validateMetricsBlob(
+      JSON.parse(await gh("api", `repos/${repo}/contents/assets/social-metrics.json?ref=${sha}`))
+    );
+  const [candidate, base] = await Promise.all([loadMetrics(pr.head.sha), loadMetrics(pr.base.sha)]);
+  if (!isDeepStrictEqual(candidate.linkedin, base.linkedin))
+    throw new Error("Metrics PR changes owner-maintained LinkedIn data");
   console.log("Metrics data validated; waiting for exact-head CodeQL");
   const deadline = now() + 10 * 60 * 1000;
   let codeql;
