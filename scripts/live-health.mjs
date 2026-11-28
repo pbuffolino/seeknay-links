@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import tls from "node:tls";
 import { publicHtmlFingerprint, VERSIONED_ASSETS } from "./html.mjs";
-import { NETWORKS, validCount } from "./update-social-metrics.mjs";
+import { NETWORKS, validateMetrics } from "./publish-metrics.mjs";
 
 const origin = "https://links.seeknay.com";
 const now = Date.now();
@@ -81,6 +81,7 @@ await check("Nested 404 has the saved error page and security headers", async ()
 const resources = [
   ...VERSIONED_ASSETS,
   "assets/links.json",
+  "assets/icons/linkedin.svg",
   "robots.txt",
   "sitemap.xml",
   "assets/og.png",
@@ -94,21 +95,16 @@ for (const resource of resources) {
     return response.status === 200 && Buffer.from(await response.arrayBuffer()).equals(expected);
   });
 }
-await check("All platform metrics have successful updates within 48 hours", async () => {
+await check("Metrics feed permits cross-origin reads and scheduled counts are fresh", async () => {
   const response = await get(`/assets/social-metrics.json?health=${now}`);
-  const metrics = await response.json();
+  const metrics = validateMetrics(await response.json());
   return (
     response.status === 200 &&
+    response.headers.get("access-control-allow-origin") === "*" &&
     NETWORKS.every((network) => {
       const value = metrics[network];
-      const age = now - Date.parse(value?.lastSuccessAt);
-      return (
-        validCount(value?.count) &&
-        !value.lastError &&
-        Number.isFinite(age) &&
-        age >= -5 * 60 * 1000 &&
-        age <= 48 * 60 * 60 * 1000
-      );
+      const age = now - Date.parse(value.lastSuccessAt);
+      return !value.lastError && age >= -5 * 60 * 1000 && age <= 48 * 60 * 60 * 1000;
     })
   );
 });

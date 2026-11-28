@@ -20,7 +20,7 @@ Plain HTML, CSS and JavaScript. No framework. No build step. Free to host.
 
 - ⚡ **Instant loads.** Static files served straight from GitHub Pages.
 - 🔗 **One file for your links.** Edit `assets/links.json` and you are done.
-- 📈 **Live follower counts.** An optional daily GitHub Action refreshes TikTok, YouTube, Instagram, Bluesky and Facebook totals.
+- 📈 **Follower counts.** An optional daily GitHub Action refreshes TikTok, YouTube, Instagram, Bluesky and Facebook totals. The owner updates LinkedIn by hand.
 - 🌗 **Light and dark themes**, mobile first.
 - ♿ **Accessibility tested** in both themes, and the links still work with JavaScript turned off.
 - 🔒 **Private by default.** Strict Content Security Policy, local icons, and analytics that load only after a visitor says yes.

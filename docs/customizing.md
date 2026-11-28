@@ -22,7 +22,7 @@ Edit `assets/links.json`, then run `npm run sync-links` and commit both changed 
 Each link has a `name`, `url`, `icon`, `delay` and `networkId`.
 
 - `delay` staggers the entrance animation. Supported values are 0, 50, 100, 150, 200 and 250 milliseconds.
-- `networkId` connects a link to its follower count. Use `tiktok`, `youtube`, `instagram`, `bluesky` or `facebook`, or `null` for a link without a count.
+- `networkId` connects a link to its follower count. Use `linkedin`, `tiktok`, `youtube`, `instagram`, `bluesky` or `facebook`, or `null` for a link without a count.
 
 ## Icons
 
@@ -68,7 +68,7 @@ CSS and JavaScript references include content hashes, so cached files from an ol
 ## Where things live
 
 - `assets/links.json`: link data. `npm run sync-links` maintains the saved navigation.
-- `assets/social-metrics.json`: workflow-managed counts and update times. Do not edit by hand.
+- `assets/social-metrics.json`: saved counts and update times. [Update LinkedIn by hand](metrics.md#updating-linkedin). The workflow manages scheduled counts.
 - `index.html`, `404.html`, `css/`, `js/`: the site, served directly by Pages.
 - `scripts/`: metrics updater, guarded publication, saved-link generation, validation and the local server.
 - `tests/`: unit tests, publication guards and browser/accessibility checks.

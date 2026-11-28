@@ -6,6 +6,7 @@ import { publishMetrics, validateMetricsBlob } from "../scripts/publish-metrics.
 const source = JSON.parse(await fs.readFile("assets/social-metrics.json", "utf8"));
 const repo = "pbuffolino/seeknay-links";
 const sha = "a".repeat(40);
+const baseSha = "b".repeat(40);
 const blob = (value) => {
   const bytes = Buffer.from(JSON.stringify(value));
   return {
@@ -19,7 +20,7 @@ function fixture() {
   const f = {
     pr: {
       state: "open",
-      base: { ref: "main", repo: { full_name: repo } },
+      base: { ref: "main", sha: baseSha, repo: { full_name: repo } },
       head: { ref: "chore/update-social-metrics", sha, repo: { full_name: repo } },
       user: { login: "github-actions[bot]" },
     },
@@ -37,7 +38,10 @@ function fixture() {
     }
     f.reads.push(endpoint);
     if (endpoint.endsWith("/files")) return JSON.stringify(f.files);
-    if (endpoint.includes("/contents/")) return JSON.stringify(f.content);
+    if (endpoint.endsWith(`/contents/assets/social-metrics.json?ref=${baseSha}`))
+      return JSON.stringify(blob(source));
+    if (endpoint.endsWith(`/contents/assets/social-metrics.json?ref=${sha}`))
+      return JSON.stringify(f.content);
     if (endpoint.includes("/actions/runs?"))
       return JSON.stringify({
         workflow_runs: [
@@ -65,6 +69,7 @@ test("publisher validates only immutable generated data and dispatches no genera
   const f = fixture();
   await publish(f);
   assert(f.reads.includes(`repos/${repo}/contents/assets/social-metrics.json?ref=${sha}`));
+  assert(f.reads.includes(`repos/${repo}/contents/assets/social-metrics.json?ref=${baseSha}`));
   assert.equal(f.writes.length, 3);
   assert(f.writes[0].includes(`sha=${sha}`));
   assert(f.writes[1].includes(`repos/${repo}/actions/workflows/codeql.yml/dispatches`));
@@ -80,6 +85,10 @@ test("malformed, oversized, injected or incomplete metrics cannot reach a write"
     blob({ ...source, youtube: { ...source.youtube, count: -1 } }),
     blob({ ...source, youtube: { ...source.youtube, lastError: "private provider response" } }),
     blob({ ...source, instagram: undefined }),
+    blob({ ...source, linkedin: undefined }),
+    blob({ ...source, linkedin: { ...source.linkedin, source: undefined } }),
+    blob({ ...source, linkedin: { ...source.linkedin, lastError: "Update failed" } }),
+    blob({ ...source, youtube: { ...source.youtube, source: "manual" } }),
   ]) {
     const f = fixture();
     f.content = content;
@@ -100,15 +109,24 @@ test("failed CodeQL and code-bearing PRs remain blocked before merge", async () 
   assert.equal(code.writes.length, 0);
 });
 
-test("head changes after data validation prevent publication", async () => {
+test("a metrics PR cannot change the owner-maintained LinkedIn entry", async () => {
   const f = fixture();
-  const request = f.request;
-  let prReads = 0;
-  f.request = (...args) => {
-    if (args.some((arg) => arg === `repos/${repo}/pulls/42`) && ++prReads > 1)
-      f.pr.head.sha = "b".repeat(40);
-    return request(...args);
-  };
-  await assert.rejects(publish(f), /changed during publication/);
+  f.content = blob({ ...source, linkedin: { ...source.linkedin, count: 500 } });
+  await assert.rejects(publish(f), /changes owner-maintained LinkedIn data/);
   assert.equal(f.writes.length, 0);
+});
+
+test("head or base changes after data validation prevent publication", async () => {
+  for (const ref of ["head", "base"]) {
+    const f = fixture();
+    const request = f.request;
+    let prReads = 0;
+    f.request = (...args) => {
+      if (args.some((arg) => arg === `repos/${repo}/pulls/42`) && ++prReads > 1)
+        f.pr[ref].sha = "c".repeat(40);
+      return request(...args);
+    };
+    await assert.rejects(publish(f), /changed during publication/);
+    assert.equal(f.writes.length, 0);
+  }
 });

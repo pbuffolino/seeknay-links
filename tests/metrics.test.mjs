@@ -19,6 +19,14 @@ import {
   NETWORKS as PUBLISHED_NETWORKS,
 } from "../scripts/publish-metrics.mjs";
 const now = "2026-01-02T00:00:00.000Z";
+const baseSha = "b".repeat(40);
+const linkedin = {
+  count: 2219,
+  display: "2,219 followers",
+  lastSuccessAt: "2025-01-01",
+  lastAttemptAt: "2025-01-01",
+  source: "manual",
+};
 const cached = { count: 25, lastSuccessAt: "2026-01-01T00:00:00.000Z", display: "25 followers" };
 for (const count of [
   NaN,
@@ -59,8 +67,11 @@ test("partial failure preserves cache and reports degradation", async () => {
       },
     ])
   );
-  const result = await refreshMetrics({ youtube: cached }, fetchers, now);
+  const result = await refreshMetrics({ youtube: cached, linkedin }, fetchers, now);
   assert.equal(result.successes, 4);
+  assert.deepEqual(result.data.linkedin, linkedin);
+  assert(!result.results.some(({ network }) => network === "linkedin"));
+  assert(!Object.hasOwn(createFetchers(), "linkedin"));
   assert.equal(result.data.youtube.count, 25);
   assert.equal(result.data.updatedAt, now);
   assert(!JSON.stringify(result).includes("sensitive upstream data"));
@@ -78,7 +89,7 @@ test("all failures and corrupt caches leave the file unchanged", async () => {
   );
   try {
     for (const source of [
-      JSON.stringify({ youtube: cached, updatedAt: cached.lastSuccessAt }),
+      JSON.stringify({ youtube: cached, linkedin, updatedAt: cached.lastSuccessAt }),
       "invalid json",
     ]) {
       await fs.writeFile(filename, source);
@@ -145,7 +156,7 @@ test("publication accepts only the exact PR workflow and trusted metrics-only ch
   );
   const pr = {
     state: "open",
-    base: { ref: "main", repo: { full_name: repo } },
+    base: { ref: "main", sha: baseSha, repo: { full_name: repo } },
     head: { ref: run.head_branch, sha: run.head_sha, repo: { full_name: repo } },
     user: { login: "github-actions[bot]" },
   };
@@ -247,6 +258,6 @@ test("TikTok works without a session cookie and retries anonymously when the coo
   ]);
 });
 
-test("Publisher network list matches the collector", () => {
+test("Publisher scheduled networks match the collector", () => {
   assert.deepEqual([...PUBLISHED_NETWORKS].sort(), [...NETWORKS].sort());
 });

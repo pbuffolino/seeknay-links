@@ -11,7 +11,7 @@ import {
   VERSIONED_ASSETS,
   assetHash,
 } from "./html.mjs";
-import { NETWORKS, validCount } from "./update-social-metrics.mjs";
+import { NETWORKS, validateMetrics } from "./publish-metrics.mjs";
 
 const links = JSON.parse(await fs.readFile("assets/links.json", "utf8"));
 assert(Array.isArray(links) && links.length > 0, "Links must be a nonempty array");
@@ -22,7 +22,7 @@ for (const link of links) {
   assert(["http:", "https:"].includes(url.protocol) && !url.username && !url.password);
   assert(/^(fa-brands|fa-solid) fa-[a-z-]+$/.test(link.icon));
   assert([0, 50, 100, 150, 200, 250].includes(link.delay));
-  assert(link.networkId === null || NETWORKS.includes(link.networkId));
+  assert(link.networkId === null || [...NETWORKS, "linkedin"].includes(link.networkId));
   await fs.access(`assets/icons/${link.icon.split(" fa-")[1]}.svg`);
 }
 assert.equal(
@@ -31,11 +31,7 @@ assert.equal(
   "Saved links must match links.json; run npm run sync-links"
 );
 const metrics = JSON.parse(await fs.readFile("assets/social-metrics.json", "utf8"));
-for (const network of NETWORKS) {
-  const metric = metrics[network];
-  assert(validCount(metric?.count), `Invalid ${network} count`);
-  assert(Number.isFinite(Date.parse(metric.lastSuccessAt)), `Missing ${network} freshness`);
-}
+validateMetrics(metrics);
 for (const filename of ["index.html", "404.html"]) {
   const source = await fs.readFile(filename, "utf8");
   for (const element of elements(source)) {

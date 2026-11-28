@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { elements, text } from "./html.mjs";
 
 const OUT = "assets/social-metrics.json";
+// Only scheduled networks are fetched. The saved LinkedIn entry stays in the copied data.
 export const NETWORKS = ["youtube", "instagram", "tiktok", "bluesky", "facebook"];
 export const validCount = (count) => Number.isSafeInteger(count) && count >= 0;
 

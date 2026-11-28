@@ -1,5 +1,12 @@
 [
   {
+    "name": "LinkedIn",
+    "url": "https://www.linkedin.com/in/pasqualebuffolino/",
+    "icon": "fa-brands fa-linkedin",
+    "networkId": "linkedin",
+    "delay": 0
+  },
+  {
     "name": "TikTok",
     "url": "https://www.tiktok.com/@seeknay747",
     "icon": "fa-brands fa-tiktok",

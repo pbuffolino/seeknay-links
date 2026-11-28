@@ -95,13 +95,13 @@
     </script>
 
     <!-- External Stylesheets -->
-    <link rel="stylesheet" href="css/styles.css?v=75cc929031d7" />
+    <link rel="stylesheet" href="css/styles.css?v=0c2d35b8f28a" />
     <script src="js/ui.js?v=6eb1542de17e" defer></script>
 
     <!-- Analytics loaded conditionally after cookie consent (see js/analytics.js) -->
     <script defer src="js/analytics.js?v=f4cb02e60fbc"></script>
-    <script defer src="js/followers.js?v=0766164a0464"></script>
-    <script defer src="js/links.js?v=b28a4e519d29"></script>
+    <script defer src="js/followers.js?v=3731d89a5aec"></script>
+    <script defer src="js/links.js?v=f66bb16fd8b1"></script>
   </head>
 
   <body>
@@ -185,6 +185,11 @@
           <p id="metrics-status" class="metrics-status" role="status" hidden></p>
           <div class="stats-breakdown">
             <div class="stat-item">
+              <i class="fa-brands fa-linkedin" aria-hidden="true"></i>
+              <span class="sr-only">LinkedIn</span>
+              <span data-network="linkedin" class="stat-mini-count">-</span>
+            </div>
+            <div class="stat-item">
               <i class="fa-brands fa-tiktok" aria-hidden="true"></i>
               <span class="sr-only">TikTok</span>
               <span data-network="tiktok" class="stat-mini-count">-</span>
@@ -215,6 +220,22 @@
         <!-- Social Media Links Navigation -->
         <nav class="links" id="links-container" aria-label="Primary links">
           <!-- generated-links:start -->
+          <a
+            class="link-button delay-0"
+            href="https://www.linkedin.com/in/pasqualebuffolino/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-link-name="LinkedIn"
+          >
+            <span class="link-main">
+              <i class="fa-brands fa-linkedin link-icon" aria-hidden="true"></i>
+              <span class="link-info-group">
+                <span class="link-label">LinkedIn</span>
+                <span class="link-followers" data-network="linkedin"></span>
+              </span>
+            </span>
+            <i class="fa-solid fa-arrow-up-right-from-square link-arrow" aria-hidden="true"></i>
+          </a>
           <a
             class="link-button delay-0"
             href="https://www.tiktok.com/@seeknay747"
