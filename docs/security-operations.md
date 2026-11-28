@@ -19,9 +19,11 @@ npm run check:local
 
 This executes lint/format checks, unit/site validation, an all-severity npm audit,
 Chromium browser/accessibility tests and the same external link checks as the old
-hosted workflow. The Instagram profile remains excluded because it challenges HTTP
-clients; verify it separately when changing that link. External link/audit network
-failures remain incomplete checks, not passing results. CodeQL remains hosted for
+hosted workflow. The Instagram and LinkedIn profile URLs are excluded from lychee
+because they challenge automated HTTP clients. When changing either link, check
+the destination separately. The LinkedIn browser test checks the rendered URL
+against the owner-approved profile. External link/audit network failures remain
+incomplete checks, not passing results. CodeQL remains hosted for
 GitHub-integrated code-scanning/merge protection; it does not replace Codex review.
 Record the exact candidate SHA, local results and independent code/security review
 dispositions in each PR. A changed candidate requires updated evidence. Never

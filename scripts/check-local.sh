@@ -14,4 +14,5 @@ lychee --verbose --no-progress --root-dir "$PWD" --index-files index.html \
   --remap "^https://links\\.seeknay\\.com/ file://$PWD/" \
   --exclude '(localhost|127\.0\.0\.1):' --exclude 'googletagmanager.com' \
   --exclude '^https://www\.instagram\.com/seeknay747/?$' \
+  --exclude '^https://www\.linkedin\.com/in/pasqualebuffolino/$' \
   "${link_inputs[@]}"
