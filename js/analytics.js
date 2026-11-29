@@ -43,6 +43,12 @@ function revokeGA() {
   }
 }
 
+// Publishes the open banner's height so CSS can keep page content clear of it.
+function syncBannerSpace(banner) {
+  if (banner.hidden) document.documentElement.style.removeProperty("--consent-height");
+  else document.documentElement.style.setProperty("--consent-height", `${banner.offsetHeight}px`);
+}
+
 function initConsent() {
   try {
     consent = localStorage.getItem(CONSENT_KEY);
@@ -56,14 +62,18 @@ function initConsent() {
   if (!banner || !accept || !decline || !settings) return;
   if (consent === "granted") loadGA();
   banner.hidden = consent === "granted" || consent === "denied";
+  syncBannerSpace(banner);
+  window.addEventListener("resize", () => syncBannerSpace(banner));
   settings.hidden = false;
   settings.addEventListener("click", () => {
     banner.hidden = false;
+    syncBannerSpace(banner);
     decline.focus();
   });
   accept.addEventListener("click", () => {
     saveConsent("granted");
     banner.hidden = true;
+    syncBannerSpace(banner);
     // Reload after revocation so an existing GA instance cannot resume independently.
     if (loaded) location.reload();
     else loadGA();
@@ -72,6 +82,7 @@ function initConsent() {
     saveConsent("denied");
     revokeGA();
     banner.hidden = true;
+    syncBannerSpace(banner);
   });
 }
 

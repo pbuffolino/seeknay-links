@@ -35,9 +35,127 @@ for (const colorScheme of ["light", "dark"]) {
         name: colorScheme === "dark" ? "Switch to light mode" : "Switch to dark mode",
       })
       .click();
-    await expect(page.locator("body")).toHaveClass(colorScheme === "dark" ? "" : "dark-mode");
+    await expect(page.locator("html")).toHaveClass(colorScheme === "dark" ? "" : "dark-mode");
   });
 }
+test("theme applies before first paint, without waiting for the deferred UI script", async ({
+  page,
+}) => {
+  await page.route(/js\/ui\.js/, (route) => route.abort());
+  // Record the theme class at the moment <body> is created. A deferred or late theme script
+  // would leave it unset here, which is the state the browser could paint.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.body) return;
+      window.darkWhenBodyCreated = document.documentElement.classList.contains("dark-mode");
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  expect(await page.evaluate(() => window.darkWhenBodyCreated)).toBe(true);
+  await expect(page.locator("html")).toHaveClass("dark-mode");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(15, 23, 42)");
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass("dark-mode");
+  await page.evaluate(() => localStorage.setItem("theme", "light"));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass("");
+});
+test("404 page follows the system theme", async ({ page }) => {
+  await page.route("https://links.seeknay.com/**", async (route) => {
+    const response = await page.request.get(new URL(route.request().url()).pathname);
+    await route.fulfill({ response });
+  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("https://links.seeknay.com/missing");
+  await expect(page.locator("html")).toHaveClass("dark-mode");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(15, 23, 42)");
+});
+test("matching saved links are kept, so their entrance animation is not restarted", async ({
+  page,
+}) => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route("**/assets/links.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.locator("#links-retry")).toBeDisabled();
+  await page.evaluate(() =>
+    document.querySelectorAll("#links-container a").forEach((anchor) => (anchor.savedRow = true))
+  );
+  release();
+  await expect(page.locator("#links-retry")).toBeEnabled();
+  const rows = await page.evaluate(() =>
+    [...document.querySelectorAll("#links-container a")].map((anchor) => anchor.savedRow === true)
+  );
+  expect(rows).toHaveLength(links.length);
+  expect(rows.every(Boolean)).toBe(true);
+});
+test("changed link data still replaces the saved links", async ({ page }) => {
+  const changed = links.map((link) => ({ ...link }));
+  changed[0].name = "Changed";
+  await page.route("**/assets/links.json", (route) => route.fulfill({ json: changed }));
+  await page.goto("/");
+  await expect(page.locator("#links-container a").first()).toHaveAttribute(
+    "data-link-name",
+    "Changed"
+  );
+  await expect(page.locator("#links-container a")).toHaveCount(links.length);
+});
+test("the open consent banner never covers the focused control", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const banner = page.locator("#cookie-consent-banner");
+  await expect(banner).toBeVisible();
+  const covered = [];
+  for (let step = 0; step < 20; step++) {
+    await page.keyboard.press("Tab");
+    const result = await page.evaluate(() => {
+      const active = document.activeElement;
+      const top = document.getElementById("cookie-consent-banner").getBoundingClientRect().top;
+      if (active === document.body || active.closest("#cookie-consent-banner")) return null;
+      return active.getBoundingClientRect().bottom > top + 1
+        ? active.dataset.linkName || active.id || active.textContent.trim()
+        : null;
+    });
+    if (result) covered.push(result);
+  }
+  expect(covered).toEqual([]);
+  await page.getByRole("button", { name: "Decline", exact: true }).click();
+  expect(
+    await page.evaluate(() => document.documentElement.style.getPropertyValue("--consent-height"))
+  ).toBe("");
+});
+test("Work With Me card keeps a 1px gradient border and a readable email line", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const style = await page.evaluate(() => {
+    const after = getComputedStyle(document.querySelector(".business-link"), "::after");
+    return {
+      composite: after.maskComposite,
+      opacity: getComputedStyle(document.querySelector(".contact-subtitle")).opacity,
+    };
+  });
+  expect(style.composite).toBe("exclude, exclude");
+  expect(style.opacity).toBe("1");
+
+  // Hovering a header button in dark mode must not change its fill.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  const button = page.getByRole("button", { name: "Share Profile" });
+  const fill = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const resting = await fill();
+  await button.hover();
+  await expect.poll(fill).toBe(resting);
+});
 test("saved navigation survives failed and invalid JSON, and retry recovers", async ({ page }) => {
   let failure = true;
   await page.route("**/assets/links.json", (route) =>

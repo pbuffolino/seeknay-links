@@ -1,10 +1,11 @@
 /* global gtag */
 // Theme toggling and share functionality.
-const body = document.body;
+// js/theme.js applies the same class before first paint; this file owns the toggle.
+const root = document.documentElement;
 let toastTimeout = null;
 
 function applyTheme(isDark) {
-  body.classList.toggle("dark-mode", isDark);
+  root.classList.toggle("dark-mode", isDark);
   const themeBtn = document.getElementById("theme-toggle");
   const icon = themeBtn?.querySelector("i");
   if (icon) {
@@ -13,7 +14,7 @@ function applyTheme(isDark) {
   }
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", getComputedStyle(body).getPropertyValue("--bg").trim());
+    ?.setAttribute("content", getComputedStyle(document.body).getPropertyValue("--bg").trim());
 }
 
 function initTheme() {
@@ -28,7 +29,7 @@ function initTheme() {
 }
 
 function toggleTheme() {
-  const isDark = !body.classList.contains("dark-mode");
+  const isDark = !root.classList.contains("dark-mode");
   applyTheme(isDark);
   try {
     localStorage.setItem("theme", isDark ? "dark" : "light");

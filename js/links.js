@@ -19,6 +19,19 @@ function validLink(link) {
   );
 }
 
+function signature(anchor) {
+  return JSON.stringify([
+    anchor.className,
+    anchor.href,
+    anchor.target,
+    anchor.rel,
+    anchor.dataset.linkName,
+    anchor.querySelector(".link-icon")?.className,
+    anchor.querySelector(".link-label")?.textContent,
+    anchor.querySelector(".link-followers")?.dataset.network ?? null,
+  ]);
+}
+
 async function loadLinks() {
   if (!container) return;
   if (retry) retry.disabled = true;
@@ -64,7 +77,13 @@ async function loadLinks() {
       anchor.append(main, arrow);
       fragment.append(anchor);
     }
-    container.replaceChildren(fragment);
+    // The saved rows in index.html normally match links.json. Replacing identical rows would
+    // restart their entrance animation, so only swap when something actually changed.
+    const current = [...container.children].map(signature);
+    const next = [...fragment.children].map(signature);
+    if (current.length !== next.length || current.some((row, index) => row !== next[index])) {
+      container.replaceChildren(fragment);
+    }
     if (status) status.hidden = true;
     window.updateSocialCounts?.();
   } catch {
