@@ -46,18 +46,24 @@ test("live HTML comparison normalizes Cloudflare email protection but catches ot
 
 test("404 assets all follow a changed canonical URL, with or without version hashes", async () => {
   const { canonicalNotFound, NOT_FOUND_ASSETS } = await import("../scripts/html.mjs");
-  const fs = await import("node:fs/promises");
-  const source = await fs.readFile("404.html", "utf8");
+  // Fixed fixture, so the test does not depend on where the checked-in 404.html points.
+  const fixture = (origin, version) =>
+    [
+      `<link rel="icon" href="${origin}favicon.ico${version}" />`,
+      `<link rel="icon" href="${origin}assets/favicon-32.png${version}" />`,
+      `<link rel="icon" href="${origin}assets/favicon.svg${version}" />`,
+      `<link rel="stylesheet" href="${origin}css/styles.css${version}" />`,
+      `<script src="${origin}js/theme.js${version}"></script>`,
+      `<a href="${origin}">Back</a>`,
+    ].join("\n");
+  const before = "https://old.example.org/";
   const base = new URL("https://links.example.com/project/");
-  for (const input of [source, source.replace(/\?v=[a-f0-9]+/g, "")]) {
-    const moved = canonicalNotFound(input, base);
+  assert.equal(NOT_FOUND_ASSETS.length, 5);
+  for (const version of ["", "?v=0123456789ab"]) {
+    const moved = canonicalNotFound(fixture(before, version), base);
+    assert.equal(moved, fixture(base.href, ""));
     for (const asset of NOT_FOUND_ASSETS)
-      assert(moved.includes(`="${new URL(asset, base)}"`), `${asset} must move to the new origin`);
-    assert(moved.includes(`<a href="${base}">`));
-    assert(!moved.includes("links.seeknay.com"), "No asset may stay on the old origin");
+      assert(moved.includes(`="${new URL(asset, base)}"`), `${asset} must move to the new base`);
+    assert.equal(canonicalNotFound(moved, base), moved);
   }
-  assert.equal(
-    canonicalNotFound(source, "https://links.seeknay.com/").replace(/\?v=[a-f0-9]+/g, ""),
-    source.replace(/\?v=[a-f0-9]+/g, "")
-  );
 });
