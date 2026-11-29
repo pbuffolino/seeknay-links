@@ -28,7 +28,7 @@
 }
 
 /* Dark Mode Overrides */
-body.dark-mode {
+.dark-mode body {
   /* Adjusted color palette for dark mode */
   --accent: #818cf8;
   /* Indigo 400 - Lighter for dark backgrounds */
@@ -172,7 +172,7 @@ body {
   animation: shine 6s infinite ease-in-out;
 }
 
-body.dark-mode .stats-card {
+.dark-mode .stats-card {
   background: rgba(30, 41, 59, 0.6);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
@@ -274,19 +274,20 @@ body.dark-mode .stats-card {
   border-radius: 20px;
   padding: 1px;
   background: linear-gradient(45deg, var(--accent), transparent);
+  /* The mask shorthands reset mask-composite, so the composite longhands must come last. */
   -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
   pointer-events: none;
   opacity: 0.5;
 }
 
-body.dark-mode .business-link {
+.dark-mode .business-link {
   /* Darker indigo tint gradient - More opaque */
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(79, 70, 229, 0.25) 100%);
   border-color: var(--accent);
@@ -372,12 +373,12 @@ body.dark-mode .business-link {
 }
 
 /* Dark Mode tweaks for Featured Card */
-body.dark-mode .featured-card {
+.dark-mode .featured-card {
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(79, 70, 229, 0.2) 100%);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-body.dark-mode .featured-card:hover {
+.dark-mode .featured-card:hover {
   box-shadow: 0 8px 20px rgba(79, 70, 229, 0.15);
 }
 
@@ -582,7 +583,7 @@ body.dark-mode .featured-card:hover {
   -webkit-backdrop-filter: blur(8px);
 }
 
-body.dark-mode .action-btn {
+.dark-mode .action-btn {
   background: rgba(30, 41, 59, 0.5);
 }
 
@@ -659,7 +660,6 @@ body.dark-mode .action-btn {
    =================================== */
 .contact-subtitle {
   font-size: 0.8rem;
-  opacity: 0.9;
 }
 
 /* ===================================
@@ -751,6 +751,16 @@ body.dark-mode .action-btn {
   background: transparent;
   color: var(--muted);
   border: 1px solid var(--border);
+}
+
+/* Keep focused and final content clear of the fixed banner while it is open.
+   analytics.js sets --consent-height to the banner's measured height. */
+html:has(#cookie-consent-banner:not([hidden])) {
+  scroll-padding-bottom: calc(var(--consent-height, 180px) + 16px);
+}
+
+html:has(#cookie-consent-banner:not([hidden])) .page {
+  padding-bottom: calc(64px + var(--consent-height, 180px) + env(safe-area-inset-bottom));
 }
 
 @media (max-width: 480px) {

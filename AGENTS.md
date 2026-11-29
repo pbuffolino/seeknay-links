@@ -29,6 +29,7 @@ npm run update-metrics  # Fetch live follower counts (requires env vars; normall
 | `css/styles.css`                    | All styling; uses CSS custom properties for theming                     |
 | `js/links.js`                       | Renders link cards from `links.json`                                    |
 | `js/followers.js`                   | Displays follower/subscriber metrics                                    |
+| `js/theme.js`                       | Applies the saved or system theme before first paint (render-blocking)  |
 | `js/ui.js`                          | Theme toggle and share functionality                                    |
 | `js/analytics.js`                   | GA4 event tracking                                                      |
 | `scripts/update-social-metrics.mjs` | Node.js script to fetch live metrics; all credentials via env vars only |

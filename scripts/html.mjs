@@ -5,6 +5,7 @@ import { parse } from "parse5";
 // Local files whose content hash is appended as ?v= in index.html and 404.html.
 export const VERSIONED_ASSETS = [
   "css/styles.css",
+  "js/theme.js",
   "js/ui.js",
   "js/analytics.js",
   "js/followers.js",
