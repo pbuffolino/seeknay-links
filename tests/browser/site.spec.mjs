@@ -145,7 +145,7 @@ for (const width of [320, 1440]) {
     const cards = page.locator("#links-container");
     const linkedin = cards.getByRole("link", { name: /^LinkedIn/ });
     await expect(linkedin).toBeVisible();
-    await expect(cards.getByRole("link").first()).toHaveAttribute("data-link-name", "LinkedIn");
+    await expect(cards.getByRole("link").first()).toHaveAttribute("data-link-name", "TikTok");
     await expect(linkedin).toHaveAttribute(
       "href",
       "https://www.linkedin.com/in/pasqualebuffolino/"
