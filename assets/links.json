@@ -1,16 +1,16 @@
 [
   {
-    "name": "LinkedIn",
-    "url": "https://www.linkedin.com/in/pasqualebuffolino/",
-    "icon": "fa-brands fa-linkedin",
-    "networkId": "linkedin",
-    "delay": 0
-  },
-  {
     "name": "TikTok",
     "url": "https://www.tiktok.com/@seeknay747",
     "icon": "fa-brands fa-tiktok",
     "networkId": "tiktok",
+    "delay": 0
+  },
+  {
+    "name": "Instagram",
+    "url": "https://www.instagram.com/seeknay747",
+    "icon": "fa-brands fa-instagram",
+    "networkId": "instagram",
     "delay": 0
   },
   {
@@ -21,10 +21,10 @@
     "delay": 50
   },
   {
-    "name": "Instagram",
-    "url": "https://www.instagram.com/seeknay747",
-    "icon": "fa-brands fa-instagram",
-    "networkId": "instagram",
+    "name": "LinkedIn",
+    "url": "https://www.linkedin.com/in/pasqualebuffolino/",
+    "icon": "fa-brands fa-linkedin",
+    "networkId": "linkedin",
     "delay": 100
   },
   {
