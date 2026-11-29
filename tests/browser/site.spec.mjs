@@ -42,8 +42,18 @@ test("theme applies before first paint, without waiting for the deferred UI scri
   page,
 }) => {
   await page.route(/js\/ui\.js/, (route) => route.abort());
+  // Record the theme class at the moment <body> is created. A deferred or late theme script
+  // would leave it unset here, which is the state the browser could paint.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.body) return;
+      window.darkWhenBodyCreated = document.documentElement.classList.contains("dark-mode");
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
+  expect(await page.evaluate(() => window.darkWhenBodyCreated)).toBe(true);
   await expect(page.locator("html")).toHaveClass("dark-mode");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(15, 23, 42)");
 
@@ -136,6 +146,15 @@ test("Work With Me card keeps a 1px gradient border and a readable email line", 
   });
   expect(style.composite).toBe("exclude, exclude");
   expect(style.opacity).toBe("1");
+
+  // Hovering a header button in dark mode must not change its fill.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  const button = page.getByRole("button", { name: "Share Profile" });
+  const fill = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const resting = await fill();
+  await button.hover();
+  await expect.poll(fill).toBe(resting);
 });
 test("saved navigation survives failed and invalid JSON, and retry recovers", async ({ page }) => {
   let failure = true;

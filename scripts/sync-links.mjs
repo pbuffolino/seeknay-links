@@ -20,5 +20,6 @@ await fs.writeFile(
       /href="[^"]+css\/styles.css(?:\?v=[a-f0-9]+)?"/,
       `href="${new URL("css/styles.css", base)}"`
     )
+    .replace(/src="[^"]+js\/theme.js(?:\?v=[a-f0-9]+)?"/, `src="${new URL("js/theme.js", base)}"`)
     .replace(/<a href="[^"]+">/, `<a href="${base}">`)
 );

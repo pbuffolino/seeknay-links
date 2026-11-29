@@ -67,6 +67,7 @@ for (const filename of [
 assert(!/http-equiv="refresh"/.test(notFound), "404 must not auto-redirect");
 assert(notFound.includes(new URL("css/styles.css", canonical).href));
 assert(notFound.includes(new URL("assets/favicon.svg", canonical).href));
+assert(notFound.includes(new URL("js/theme.js", canonical).href));
 const image = await fs.readFile("assets/og.png");
 assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
 assert.equal(image.readUInt32BE(16), 1200);
@@ -77,5 +78,10 @@ console.log("Site data, saved navigation, CSP markup, 404 assets, and social pre
 for (const asset of VERSIONED_ASSETS) {
   const hash = await assetHash(asset);
   assert(html.includes(`${asset}?v=${hash}`), `Run npm run version-assets after changing ${asset}`);
-  if (!asset.startsWith("js/")) assert(notFound.includes(`${asset}?v=${hash}`));
+  // 404.html loads the stylesheet, favicons and the theme script from the canonical origin.
+  if (!asset.startsWith("js/") || asset === "js/theme.js")
+    assert(
+      notFound.includes(`${new URL(asset, canonical).href}?v=${hash}`),
+      `404.html must load the current ${asset} from ${canonical}; run npm run sync-links`
+    );
 }

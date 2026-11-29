@@ -28,7 +28,7 @@
 }
 
 /* Dark Mode Overrides */
-.dark-mode body {
+html.dark-mode body {
   /* Adjusted color palette for dark mode */
   --accent: #818cf8;
   /* Indigo 400 - Lighter for dark backgrounds */
@@ -172,7 +172,7 @@ body {
   animation: shine 6s infinite ease-in-out;
 }
 
-.dark-mode .stats-card {
+html.dark-mode .stats-card {
   background: rgba(30, 41, 59, 0.6);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
@@ -287,7 +287,7 @@ body {
   opacity: 0.5;
 }
 
-.dark-mode .business-link {
+html.dark-mode .business-link {
   /* Darker indigo tint gradient - More opaque */
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(79, 70, 229, 0.25) 100%);
   border-color: var(--accent);
@@ -373,12 +373,12 @@ body {
 }
 
 /* Dark Mode tweaks for Featured Card */
-.dark-mode .featured-card {
+html.dark-mode .featured-card {
   background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(79, 70, 229, 0.2) 100%);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-.dark-mode .featured-card:hover {
+html.dark-mode .featured-card:hover {
   box-shadow: 0 8px 20px rgba(79, 70, 229, 0.15);
 }
 
@@ -583,7 +583,7 @@ body {
   -webkit-backdrop-filter: blur(8px);
 }
 
-.dark-mode .action-btn {
+html.dark-mode .action-btn {
   background: rgba(30, 41, 59, 0.5);
 }
 
