@@ -43,3 +43,21 @@ test("live HTML comparison normalizes Cloudflare email protection but catches ot
   ])
     assert.notEqual(publicHtmlFingerprint(original), publicHtmlFingerprint(modified));
 });
+
+test("404 assets all follow a changed canonical URL, with or without version hashes", async () => {
+  const { canonicalNotFound, NOT_FOUND_ASSETS } = await import("../scripts/html.mjs");
+  const fs = await import("node:fs/promises");
+  const source = await fs.readFile("404.html", "utf8");
+  const base = new URL("https://links.example.com/project/");
+  for (const input of [source, source.replace(/\?v=[a-f0-9]+/g, "")]) {
+    const moved = canonicalNotFound(input, base);
+    for (const asset of NOT_FOUND_ASSETS)
+      assert(moved.includes(`="${new URL(asset, base)}"`), `${asset} must move to the new origin`);
+    assert(moved.includes(`<a href="${base}">`));
+    assert(!moved.includes("links.seeknay.com"), "No asset may stay on the old origin");
+  }
+  assert.equal(
+    canonicalNotFound(source, "https://links.seeknay.com/").replace(/\?v=[a-f0-9]+/g, ""),
+    source.replace(/\?v=[a-f0-9]+/g, "")
+  );
+});

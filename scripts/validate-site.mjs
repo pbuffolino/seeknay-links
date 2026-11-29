@@ -9,6 +9,7 @@ import {
   publicHtmlFingerprint,
   GENERATED_LINKS,
   VERSIONED_ASSETS,
+  NOT_FOUND_ASSETS,
   assetHash,
 } from "./html.mjs";
 import { NETWORKS, validateMetrics } from "./publish-metrics.mjs";
@@ -79,7 +80,7 @@ for (const asset of VERSIONED_ASSETS) {
   const hash = await assetHash(asset);
   assert(html.includes(`${asset}?v=${hash}`), `Run npm run version-assets after changing ${asset}`);
   // 404.html loads the stylesheet, favicons and the theme script from the canonical origin.
-  if (!asset.startsWith("js/") || asset === "js/theme.js")
+  if (NOT_FOUND_ASSETS.includes(asset))
     assert(
       notFound.includes(`${new URL(asset, canonical).href}?v=${hash}`),
       `404.html must load the current ${asset} from ${canonical}; run npm run sync-links`

@@ -14,6 +14,23 @@ export const VERSIONED_ASSETS = [
   "assets/favicon-32.png",
   "assets/favicon.svg",
 ];
+// 404.html is served at arbitrary paths, so it loads these from the canonical origin.
+export const NOT_FOUND_ASSETS = VERSIONED_ASSETS.filter(
+  (asset) => !asset.startsWith("js/") || asset === "js/theme.js"
+);
+// Points every 404 asset and the home link at the canonical URL. Version hashes are dropped
+// here and re-added by scripts/version-assets.mjs.
+export function canonicalNotFound(source, base) {
+  let result = source;
+  for (const asset of NOT_FOUND_ASSETS) {
+    const pattern = new RegExp(
+      `(href|src)="[^"]*${asset.replaceAll(".", "\\.")}(?:\\?v=[a-f0-9]+)?"`,
+      "g"
+    );
+    result = result.replace(pattern, `$1="${new URL(asset, base)}"`);
+  }
+  return result.replace(/<a href="[^"]+">/, `<a href="${base}">`);
+}
 export const assetHash = async (asset) =>
   createHash("sha256")
     .update(await fs.readFile(asset))
