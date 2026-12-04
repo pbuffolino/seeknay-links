@@ -34,8 +34,9 @@ infer local success from the absence of hosted CI or weaken remaining CodeQL rul
 The daily metrics publisher still collects and publishes its own generated data.
 Its trusted workflow validates a closed, bounded JSON schema fetched from the exact
 verified metrics-only PR SHA, waits for that SHA's CodeQL analyses, then uses the
-normal protected merge API and requests Pages publication. It never runs candidate
-code or tests and cannot merge code changes. There is no general CI dispatch.
+normal protected merge API and checks for a queued, building or successful Pages build for
+the verified merge revision. It requests a build when none is confirmed. It never runs
+candidate code or tests and cannot merge code changes. There is no general CI dispatch.
 CodeQL and native Pages deployment remain hosted. Secret scanning/push protection
 and Dependabot alerts remain enabled. No self-hosted runner or new scheduler is
 registered by this migration.

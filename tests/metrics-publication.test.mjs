@@ -7,6 +7,7 @@ const source = JSON.parse(await fs.readFile("assets/social-metrics.json", "utf8"
 const repo = "pbuffolino/seeknay-links";
 const sha = "a".repeat(40);
 const baseSha = "b".repeat(40);
+const mergeSha = "c".repeat(40);
 const blob = (value) => {
   const bytes = Buffer.from(JSON.stringify(value));
   return {
@@ -27,6 +28,8 @@ function fixture() {
     files: [{ filename: "assets/social-metrics.json", status: "modified" }],
     content: blob(source),
     conclusion: "success",
+    mergeSha,
+    builds: [],
     writes: [],
     reads: [],
   };
@@ -34,7 +37,7 @@ function fixture() {
     const endpoint = args.find((arg) => typeof arg === "string" && arg.startsWith("repos/"));
     if (args.includes("--method")) {
       f.writes.push(args);
-      return JSON.stringify(endpoint.endsWith("/merge") ? { merged: true } : {});
+      return JSON.stringify(endpoint.endsWith("/merge") ? { merged: true, sha: mergeSha } : {});
     }
     f.reads.push(endpoint);
     if (endpoint.endsWith("/files")) return JSON.stringify(f.files);
@@ -57,8 +60,15 @@ function fixture() {
           },
         ],
       });
+    if (endpoint.endsWith("/pages/builds?per_page=10")) {
+      if (f.builds instanceof Error) throw f.builds;
+      return JSON.stringify(f.builds);
+    }
     if (endpoint.endsWith("/pulls/42"))
-      return JSON.stringify({ ...f.pr, ...(f.writes.length ? { merged: true } : {}) });
+      return JSON.stringify({
+        ...f.pr,
+        ...(f.writes.length ? { merged: true, merge_commit_sha: f.mergeSha } : {}),
+      });
     throw new Error("Unexpected request");
   };
   return f;
@@ -75,6 +85,39 @@ test("publisher validates only immutable generated data and dispatches no genera
   assert(f.writes[1].includes(`repos/${repo}/actions/workflows/codeql.yml/dispatches`));
   assert(f.writes[2].includes(`repos/${repo}/pages/builds`));
   assert(!f.writes.flat().some((value) => value.includes("ci.yml")));
+});
+
+test("an active or completed Pages build for the verified merge avoids a second request", async () => {
+  for (const status of ["queued", "building", "built"]) {
+    const f = fixture();
+    f.builds = [{ commit: mergeSha, status }];
+    await publish(f);
+    assert(f.reads.includes(`repos/${repo}/pages/builds?per_page=10`));
+    assert.equal(f.writes.length, 2);
+    assert(f.writes[1].includes(`repos/${repo}/actions/workflows/codeql.yml/dispatches`));
+  }
+});
+
+test("an unusable Pages build read preserves the explicit build request", async () => {
+  for (const builds of [
+    [{ commit: sha, status: "built" }],
+    [{ commit: mergeSha, status: "errored" }],
+    [{ commit: mergeSha, status: "unknown" }],
+    { commit: mergeSha, status: "built" },
+    new Error("temporary read failure"),
+  ]) {
+    const f = fixture();
+    f.builds = builds;
+    await publish(f);
+    assert(f.writes[2].includes(`repos/${repo}/pages/builds`));
+  }
+});
+
+test("a mismatched merge revision blocks follow-up publication requests", async () => {
+  const f = fixture();
+  f.mergeSha = sha;
+  await assert.rejects(publish(f), /merge revision could not be verified/);
+  assert.equal(f.writes.length, 1);
 });
 
 test("malformed, oversized, injected or incomplete metrics cannot reach a write", async () => {

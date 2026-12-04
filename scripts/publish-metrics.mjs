@@ -180,9 +180,11 @@ export async function publishMetrics({
       "merge_method=squash"
     )
   );
-  if (!result.merged) throw new Error("Metrics merge was rejected");
+  if (!result.merged || !/^[a-f0-9]{40}$/.test(result.sha || ""))
+    throw new Error("Metrics merge was rejected or returned no revision");
   const merged = JSON.parse(await gh("api", `repos/${repo}/pulls/${number}`));
-  if (!merged.merged) throw new Error("Metrics PR was not merged");
+  if (!merged.merged || merged.merge_commit_sha !== result.sha)
+    throw new Error("Metrics merge revision could not be verified");
   await gh(
     "api",
     "--method",
@@ -191,8 +193,25 @@ export async function publishMetrics({
     "-f",
     "ref=main"
   );
+  const buildsEndpoint = `repos/${repo}/pages/builds`;
+  let builds;
+  try {
+    builds = JSON.parse(await gh("api", `${buildsEndpoint}?per_page=10`));
+  } catch {
+    console.log("Could not read existing Pages builds; preserving the explicit build request");
+  }
+  if (
+    Array.isArray(builds) &&
+    builds.some(
+      (build) =>
+        build?.commit === result.sha && ["queued", "building", "built"].includes(build.status)
+    )
+  ) {
+    console.log("Pages already has a build for the verified metrics merge revision");
+    return;
+  }
   console.log("Merge verified; requesting Pages build");
-  await gh("api", "--method", "POST", `repos/${repo}/pages/builds`);
+  await gh("api", "--method", "POST", buildsEndpoint);
   console.log("Merged verified metrics and requested Pages publication");
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
