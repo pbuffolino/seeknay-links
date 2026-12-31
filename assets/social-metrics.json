@@ -1,34 +1,34 @@
 {
-  "updatedAt": "2026-12-30T20:45:28.338Z",
+  "updatedAt": "2026-12-31T20:54:52.549Z",
   "youtube": {
     "count": 168,
     "display": "168 subscribers",
-    "lastSuccessAt": "2026-12-30T20:45:28.338Z",
-    "lastAttemptAt": "2026-12-30T20:45:28.338Z"
+    "lastSuccessAt": "2026-12-31T20:54:52.549Z",
+    "lastAttemptAt": "2026-12-31T20:54:52.549Z"
   },
   "instagram": {
-    "count": 751,
-    "display": "751 followers",
-    "lastSuccessAt": "2026-12-30T20:45:28.338Z",
-    "lastAttemptAt": "2026-12-30T20:45:28.338Z"
+    "count": 752,
+    "display": "752 followers",
+    "lastSuccessAt": "2026-12-31T20:54:52.549Z",
+    "lastAttemptAt": "2026-12-31T20:54:52.549Z"
   },
   "tiktok": {
     "count": 11260,
     "display": "11,260 followers",
-    "lastSuccessAt": "2026-12-30T20:45:28.338Z",
-    "lastAttemptAt": "2026-12-30T20:45:28.338Z"
+    "lastSuccessAt": "2026-12-31T20:54:52.549Z",
+    "lastAttemptAt": "2026-12-31T20:54:52.549Z"
   },
   "bluesky": {
     "count": 668,
     "display": "668 followers",
-    "lastSuccessAt": "2026-12-30T20:45:28.338Z",
-    "lastAttemptAt": "2026-12-30T20:45:28.338Z"
+    "lastSuccessAt": "2026-12-31T20:54:52.549Z",
+    "lastAttemptAt": "2026-12-31T20:54:52.549Z"
   },
   "facebook": {
     "count": 42,
     "display": "42 followers",
-    "lastSuccessAt": "2026-12-30T20:45:28.338Z",
-    "lastAttemptAt": "2026-12-30T20:45:28.338Z"
+    "lastSuccessAt": "2026-12-31T20:54:52.549Z",
+    "lastAttemptAt": "2026-12-31T20:54:52.549Z"
   },
   "linkedin": {
     "count": 2219,
@@ -37,5 +37,5 @@
     "lastAttemptAt": "2026-11-28",
     "source": "manual"
   },
-  "lastAttemptAt": "2026-12-30T20:45:28.338Z"
+  "lastAttemptAt": "2026-12-31T20:54:52.549Z"
 }
